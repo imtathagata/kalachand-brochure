@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2b211b">
+<title>কালাচাঁদ জীউ মন্দির – Brochure</title>
+<link rel="preload" as="image" href="pages/p1.jpg">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#2b211b;color:#e9dcc0;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+.view{height:100vh;height:100dvh;padding:16px;flex-direction:column;align-items:center;justify-content:center;gap:22px;--chrome:150px}
+#land{display:flex}#port{display:none}
+@media (orientation: portrait){#land{display:none}#port{display:flex}}
+@media (max-height: 520px){.view{gap:12px;padding:8px;--chrome:76px}.hint{display:none}}
+.stage{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;outline:none}
+.stage:focus-visible{outline:2px solid #e9dcc0;outline-offset:10px}
+#spread{height:min(calc(100vh - var(--chrome)),calc(46vw / 0.7044));height:min(calc(100dvh - var(--chrome)),calc(46vw / 0.7044));aspect-ratio:2330/1654}
+#single{width:min(86vw,calc((100vh - var(--chrome)) * 0.7044));width:min(86vw,calc((100dvh - var(--chrome)) * 0.7044));aspect-ratio:1165/1654}
+.book{position:absolute;inset:0}
+.leaf{position:absolute;left:50%;top:0;width:50%;height:100%;transform-origin:left center;transform-style:preserve-3d}
+.card{position:absolute;inset:0;transform-origin:left center;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.face.back{transform:rotateY(180deg)}
+.face,.card{background:#f6ecd4;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.face img,.card img{display:block;width:100%;height:100%;pointer-events:none}
+.gut{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to right,rgba(60,30,10,.22),rgba(60,30,10,0) 7%)}
+.back .gut{background:linear-gradient(to left,rgba(60,30,10,.22),rgba(60,30,10,0) 7%)}
+.shade{position:absolute;inset:0;pointer-events:none;background:#1a0f08;opacity:0}
+.bar{display:flex;align-items:center;gap:24px}
+.btn{width:44px;height:44px;border:1px solid rgba(233,220,192,.45);border-radius:0;background:transparent;color:#e9dcc0;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.btn:disabled{opacity:.3;cursor:default}
+.btn:not(:disabled):hover{background:rgba(233,220,192,.12)}
+.info{min-width:150px;text-align:center;display:flex;flex-direction:column;gap:2px}
+.label{font-size:16px;font-weight:600}
+.count,.hint{font-size:13px;color:#b8a688;text-align:center}
+</style>
+</head>
+<body>
+
+<div class="view" id="land">
+  <div class="stage" id="spread" tabindex="0" aria-label="Open brochure. Drag, swipe or tap a page to turn it."><div class="book" id="book"></div></div>
+  <div class="bar">
+    <button class="btn" type="button" data-go="-1" aria-label="Previous page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="info"><div class="label"></div><div class="count"></div></div>
+    <button class="btn" type="button" data-go="1" aria-label="Next page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <div class="hint">Drag or swipe a page to turn it · tap a page · arrow keys</div>
+</div>
+
+<div class="view" id="port">
+  <div class="stage" id="single" tabindex="0" aria-label="Brochure, one page at a time. Swipe or tap to turn."></div>
+  <div class="bar">
+    <button class="btn" type="button" data-go="-1" aria-label="Previous page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="info"><div class="label"></div><div class="count"></div></div>
+    <button class="btn" type="button" data-go="1" aria-label="Next page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <div class="hint">Swipe to turn · rotate your phone to open the spread</div>
+</div>
+
+<script>
+(function () {
+  var IMG = ['pages/p1.jpg', 'pages/p2.jpg', 'pages/p3.jpg', 'pages/p4.jpg'];
+  var ALT = ['Page 1, front cover', 'Page 2', 'Page 3', 'Page 4, back cover'];
+  var EASE = '0.85s cubic-bezier(.2,.75,.25,1)';
+  var N_OF = [0, 1, 1, 2];          // page -> spread position
+  var P_OF = [0, 1, 3];             // spread position -> page
+  var st = { p: 0, mode: '', leaf: -1, pr: 0, dir: 0, activeS: -1, activeP: -1 };
+
+  function el(tag, cls, parent) { var e = document.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; }
+  function face(parent, cls, src, alt) {
+    var f = el('div', cls, parent), im = el('img', '', f);
+    im.src = src; im.alt = alt; im.draggable = false;
+    el('div', 'gut', f);
+    return el('div', 'shade', f);
+  }
+
+  // Build the spread: two leaves (p1/p2, p3/p4).
+  var book = document.getElementById('book'), leaves = [];
+  for (var i = 0; i < 2; i++) {
+    var lf = el('div', 'leaf', book);
+    leaves.push({ el: lf, s1: face(lf, 'face', IMG[i * 2], ALT[i * 2]), s2: face(lf, 'face back', IMG[i * 2 + 1], ALT[i * 2 + 1]) });
+  }
+  // Build the single-page stack.
+  var single = document.getElementById('single'), cards = [];
+  for (var j = 0; j < 4; j++) {
+    var c = el('div', 'card', single), im = el('img', '', c);
+    im.src = IMG[j]; im.alt = ALT[j]; im.draggable = false;
+    el('div', 'gut', c);
+    cards.push({ el: c, sh: el('div', 'shade', c) });
+  }
+
+  function angleOf(i, turned, mode) {
+    var a = turned ? -180 : 0;
+    if (st.mode === mode && i === st.leaf) a = st.dir === 1 ? -180 * st.pr : -180 + 180 * st.pr;
+    return a;
+  }
+  function shadeOf(a) { return Math.abs(Math.sin(a * Math.PI / 180)) * 0.4; }
+  function shiftFor(k) { return k === 0 ? -25 : (k === 2 ? 25 : 0); }
+
+  function render() {
+    var p = st.p, n = N_OF[p];
+    // spread
+    var sDrag = st.mode === 's' && st.leaf >= 0;
+    var tgt = sDrag ? n + st.dir : n;
+    var shift = shiftFor(n) + (shiftFor(tgt) - shiftFor(n)) * (sDrag ? st.pr : 0);
+    var tr = sDrag ? 'none' : 'transform ' + EASE, so = sDrag ? 'none' : 'opacity ' + EASE;
+    book.style.transition = tr; book.style.transform = 'translateX(' + shift + '%)';
+    leaves.forEach(function (l, i) {
+      var a = angleOf(i, i < n, 's'), sh = shadeOf(a);
+      l.el.style.transition = tr;
+      l.el.style.transform = 'perspective(2400px) rotateY(' + a + 'deg)';
+      l.el.style.zIndex = i === st.activeS ? 30 : (i < n ? 10 + i : 10 - i);
+      l.s1.style.transition = l.s2.style.transition = so;
+      l.s1.style.opacity = l.s2.style.opacity = sh;
+    });
+    // single
+    var pDrag = st.mode === 'p' && st.leaf >= 0;
+    var tr2 = pDrag ? 'none' : 'transform ' + EASE, so2 = pDrag ? 'none' : 'opacity ' + EASE;
+    cards.forEach(function (c, i) {
+      var a = angleOf(i, i < p, 'p');
+      c.el.style.transition = tr2;
+      c.el.style.transform = 'perspective(1800px) rotateY(' + a + 'deg)';
+      c.el.style.zIndex = i === st.activeP ? 30 : (i < p ? 5 : 20 - i);
+      c.sh.style.transition = so2; c.sh.style.opacity = shadeOf(a);
+    });
+    // labels and buttons
+    setBar('land', ['Front cover', 'Pages 2–3', 'Back cover'][n], (n + 1) + ' of 3', n === 0, n === 2);
+    setBar('port', ['Front cover', 'Page 2', 'Page 3', 'Back cover'][p], (p + 1) + ' of 4', p === 0, p === 3);
+  }
+  function setBar(id, label, count, atStart, atEnd) {
+    var v = document.getElementById(id);
+    v.querySelector('.label').textContent = label;
+    v.querySelector('.count').textContent = count;
+    var b = v.querySelectorAll('.btn'); b[0].disabled = atStart; b[1].disabled = atEnd;
+  }
+  function reset() { st.mode = ''; st.leaf = -1; st.pr = 0; render(); }
+
+  function goSpread(k) {
+    var cur = N_OF[st.p];
+    if (k < 0 || k > 2 || k === cur) return reset();
+    st.activeS = k > cur ? cur : k; st.p = P_OF[k]; reset();
+  }
+  function goPage(k) {
+    var cur = st.p;
+    if (k < 0 || k > 3 || k === cur) return reset();
+    st.activeP = k > cur ? cur : k; st.p = k; reset();
+  }
+
+  function wire(viewId, stage, mode) {
+    var spread = mode === 's', last = spread ? 2 : 3, d = null;
+    var pos = function () { return spread ? N_OF[st.p] : st.p; };
+    var go = function (k) { spread ? goSpread(k) : goPage(k); };
+    document.querySelectorAll('#' + viewId + ' .btn').forEach(function (b) {
+      b.addEventListener('click', function () { go(pos() + Number(b.dataset.go)); });
+    });
+    stage.addEventListener('pointerdown', function (e) {
+      if (e.button > 0) return;
+      var r = stage.getBoundingClientRect();
+      d = { x: e.clientX, t: Date.now(), pw: spread ? r.width / 2 : r.width, half: (e.clientX - r.left) < r.width / 2 ? -1 : 1, moved: false };
+      try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    stage.addEventListener('pointermove', function (e) {
+      if (!d) return;
+      var dx = e.clientX - d.x, cur = pos();
+      if (Math.abs(dx) > 6) d.moved = true;
+      if (!d.moved) return;
+      var reach = (spread ? 1.4 : 1.0) * d.pw;
+      st.mode = mode; st.leaf = -1; st.pr = 0; st.dir = 0;
+      if (dx < 0 && cur < last) { st.leaf = cur; st.dir = 1; st.pr = Math.min(1, -dx / reach); }
+      else if (dx > 0 && cur > 0) { st.leaf = cur - 1; st.dir = -1; st.pr = Math.min(1, dx / reach); }
+      if (st.leaf >= 0) { if (spread) st.activeS = st.leaf; else st.activeP = st.leaf; }
+      render();
+    });
+    function up() {
+      if (!d) return; var dd = d; d = null; var cur = pos();
+      if (!dd.moved) return go(cur + (cur === 0 ? 1 : (cur === last ? -1 : dd.half)));
+      if (st.leaf < 0) return reset();
+      var flick = Date.now() - dd.t < 350 && st.pr > 0.04;
+      if (st.pr > 0.3 || flick) go(cur + st.dir); else reset();
+    }
+    stage.addEventListener('pointerup', up);
+    stage.addEventListener('pointercancel', up);
+    stage.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(pos() + 1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(pos() - 1); }
+    });
+  }
+  wire('land', document.getElementById('spread'), 's');
+  wire('port', single, 'p');
+
+  // Arrow keys anywhere on the page drive whichever view is showing.
+  document.addEventListener('keydown', function (e) {
+    if (e.target.classList && e.target.classList.contains('stage')) return;
+    var portrait = matchMedia('(orientation: portrait)').matches;
+    if (e.key === 'ArrowRight') portrait ? goPage(st.p + 1) : goSpread(N_OF[st.p] + 1);
+    if (e.key === 'ArrowLeft') portrait ? goPage(st.p - 1) : goSpread(N_OF[st.p] - 1);
+  });
+  render();
+})();
+</script>
+</body>
+</html>
